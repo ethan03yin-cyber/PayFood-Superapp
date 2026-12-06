@@ -1,0 +1,4 @@
+/* Username/email convenience only; never save passwords or session tokens. */
+.remember-identifier-control { display:flex;align-items:center;gap:9px;margin:14px auto 0;width:min(440px,100%);color:#4b554d;font-size:12px;font-weight:600; }
+.remember-identifier-control input { width:16px;height:16px;accent-color:#d93025; }
+.remember-identifier-note { width:min(440px,100%);margin:7px auto 0;color:#838b84;font-size:10px;line-height:1.5; }
