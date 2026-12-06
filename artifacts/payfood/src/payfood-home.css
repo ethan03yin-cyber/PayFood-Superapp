@@ -1,0 +1,106 @@
+/* PayFood SuperApp homepage — crisp white canvas with a confident PayFood red. */
+:root {
+  --background: 0 0% 98%;
+  --foreground: 0 0% 13%;
+  --border: 0 0% 91%;
+  --input: 0 0% 89%;
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 13%;
+  --primary: 5 78% 48%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 0 0% 18%;
+  --muted: 0 0% 95%;
+  --muted-foreground: 0 0% 45%;
+  --accent: 5 78% 48%;
+  --accent-foreground: 0 0% 100%;
+  --ring: 5 78% 48%;
+}
+
+body { background: #f7f7f7; color: #202020; }
+.app-shell { background: #f7f7f7; color: #202020; }
+.topbar {
+  min-height: 76px;
+  background: #fff;
+  color: #242424;
+  border-bottom: 1px solid #eee;
+  box-shadow: 0 3px 16px rgba(0,0,0,.035);
+}
+.brand-mark { background: #d93025; color: #fff; }
+.brand-name { color: #202020; }
+.topbar-location { color: #707070; }
+.topbar-location strong { color: #272727; }
+.auth-link { color: #333; }
+.auth-link-primary { background: #d93025; color: #fff; }
+.owner-nav-link { color: #c52a20; }
+.profile-button { color: #272727; border-color: #e7e7e7; background: #fff; }
+.avatar { background: #ffe4e1; color: #c52a20; }
+
+.page-wrap { max-width: 1360px; padding-top: 30px; }
+.welcome-row {
+  min-height: 286px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  align-items: center;
+  padding: clamp(26px, 5vw, 58px);
+  margin-bottom: 22px;
+  border: 1px solid #f1e2e0;
+  border-radius: 26px;
+  background-color: #fff;
+  background-image: linear-gradient(90deg, #fff 0%, rgba(255,255,255,.99) 38%, rgba(255,255,255,.78) 58%, rgba(255,255,255,.05) 100%), url('https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=1500&q=85');
+  background-size: cover;
+  background-position: center, right 48%;
+  box-shadow: 0 12px 35px rgba(54, 30, 28, .06);
+}
+.welcome-row > div:first-child { max-width: 570px; position: relative; z-index: 1; }
+.welcome-row .eyebrow { color: #d93025; }
+.welcome-title { max-width: 560px; color: #202020; font-size: clamp(34px, 4vw, 52px); letter-spacing: -2px; }
+.welcome-copy { color: #626262; font-size: 15px; }
+.date-chip { background: rgba(255,255,255,.94); border-color: #eee; color: #555; }
+.promotion-strip { border-color: #f3d9d6; background: #fff2f0; }
+.promotion-spark { background: #d93025; color: #fff; }
+.promotion-eyebrow { color: #b52b22; }
+.promotion-code strong { color: #c52a20; }
+
+.wallet-card {
+  background: linear-gradient(135deg, #d93025 0%, #b91f1a 100%);
+  box-shadow: 0 16px 32px rgba(185,31,26,.17);
+}
+.wallet-add { background: #fff; color: #c52a20; }
+.service-card, .map-card, .nearby-card {
+  background: #fff;
+  border-color: #ededed;
+  box-shadow: 0 5px 22px rgba(0,0,0,.035);
+}
+.section-heading h2, .map-title { color: #222; }
+.service-button { background: #fff; border-color: #eee; }
+.service-button:hover { border-color: #edaaa5; background: #fff8f7; }
+.service-emoji { background: #fff0ef; }
+.service-arrow { color: #d93025; }
+.recent-dot { background: #d93025; }
+.map-frame { background: #f3f3f3; }
+.map-frame iframe { filter: saturate(.8); }
+.live-pill { color: #bf2c22; background: #fff0ef; }
+.nearby-stat { border-color: #d93025; }
+.nearby-stat:nth-child(2) { border-color: #e7786f; }
+.nearby-stat:nth-child(3) { border-color: #f0aaa4; }
+
+.submit-button, .owner-primary-button, .owner-primary-link { background: #d93025; color: #fff; }
+.submit-button:hover, .owner-primary-button:hover, .owner-primary-link:hover { background: #bd251c; }
+.flow-kicker { color: #d93025; }
+.choice.active { border-color: #d93025; background: #fff2f0; box-shadow: inset 0 0 0 1px #d93025; }
+.subtle-button, .promo-apply-button { color: #c52a20; }
+.promo-apply-button { border-color: #f0d0cd; background: #fff2f0; }
+
+@media (max-width: 620px) {
+  .page-wrap { padding-top: 20px; }
+  .welcome-row {
+    min-height: 250px;
+    padding: 26px 22px;
+    background-image: linear-gradient(90deg, rgba(255,255,255,.97) 0%, rgba(255,255,255,.92) 58%, rgba(255,255,255,.55) 100%), url('https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?auto=format&fit=crop&w=950&q=80');
+    background-position: center, 62% center;
+  }
+  .welcome-title { font-size: 34px; }
+  .date-chip { display: none; }
+}
