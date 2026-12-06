@@ -1,0 +1,255 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: promotions
+    description: Customer offers and owner promotion management
+  - name: wallet
+    description: Signed-in account wallet balance
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get or initialize the signed-in user's wallet
+      responses:
+        "200":
+          description: Wallet balance in Malaysian ringgit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletResponse"
+        "401":
+          description: Sign-in required
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /promotions:
+    get:
+      operationId: listPromotions
+      tags: [promotions]
+      summary: List active customer promotions
+      responses:
+        "200":
+          description: Active promotions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Promotion"
+  /owner/status:
+    get:
+      operationId: getOwnerStatus
+      tags: [promotions]
+      summary: Check whether the signed-in user is the owner
+      responses:
+        "200":
+          description: Owner status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerStatus"
+  /owner/promotions:
+    get:
+      operationId: listOwnerPromotions
+      tags: [promotions]
+      summary: List promotions for the owner
+      responses:
+        "200":
+          description: Owner promotions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Promotion"
+    post:
+      operationId: createOwnerPromotion
+      tags: [promotions]
+      summary: Create a promotion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromotionInput"
+      responses:
+        "201":
+          description: Promotion created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+  /owner/promotions/{id}:
+    patch:
+      operationId: updateOwnerPromotion
+      tags: [promotions]
+      summary: Edit promotion details or status
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PromotionUpdate"
+      responses:
+        "200":
+          description: Promotion updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Promotion"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    OwnerStatus:
+      type: object
+      properties:
+        isOwner:
+          type: boolean
+      required:
+        - isOwner
+    WalletResponse:
+      type: object
+      properties:
+        balance:
+          type: number
+          minimum: 0
+      required:
+        - balance
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    Promotion:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        code:
+          type: ["string", "null"]
+        discountAmount:
+          type: number
+        minimumOrder:
+          type: ["number", "null"]
+        placement:
+          type: string
+          enum: [code, featured, both]
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - description
+        - code
+        - discountAmount
+        - minimumOrder
+        - placement
+        - isActive
+        - createdAt
+    PromotionInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 80
+        description:
+          type: string
+          minLength: 3
+          maxLength: 240
+        code:
+          type: ["string", "null"]
+          minLength: 3
+          maxLength: 20
+        discountAmount:
+          type: number
+          minimum: 0.01
+          maximum: 1000
+        minimumOrder:
+          type: ["number", "null"]
+          minimum: 0
+        placement:
+          type: string
+          enum: [code, featured, both]
+      required:
+        - title
+        - description
+        - code
+        - discountAmount
+        - minimumOrder
+        - placement
+    PromotionUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 80
+        description:
+          type: string
+          minLength: 3
+          maxLength: 240
+        code:
+          type: ["string", "null"]
+          minLength: 3
+          maxLength: 20
+        discountAmount:
+          type: number
+          minimum: 0.01
+          maximum: 1000
+        minimumOrder:
+          type: ["number", "null"]
+          minimum: 0
+        placement:
+          type: string
+          enum: [code, featured, both]
+        isActive:
+          type: boolean
+
