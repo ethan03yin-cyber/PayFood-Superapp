@@ -1,6 +1,7 @@
 import express, { type Express } from "express";
 import cors from "cors";
-import pinoHttp = require("pino-http");
+import * as pinoHttpModule from "pino-http";
+const pinoHttp = (pinoHttpModule as unknown as { default?: typeof import("pino-http").pinoHttp }).default ?? (pinoHttpModule as unknown as typeof import("pino-http").pinoHttp);
 import { clerkMiddleware } from "@clerk/express";
 import { publishableKeyFromHost } from "@clerk/shared/keys";
 import router from "./routes";
