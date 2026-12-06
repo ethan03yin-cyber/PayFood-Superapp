@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" role="img" aria-label="PayFood">
+  <rect x="1" y="1" width="46" height="46" rx="15" fill="#F58B48"/>
+  <path d="M30.5 14.5H17v13.2m0 0 13.8-13.8M17 27.7h12.7" fill="none" stroke="#173E2F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="58" y="33" fill="#173E2F" font-family="Manrope, DM Sans, sans-serif" font-size="27" font-weight="800" letter-spacing="-1.4">payfood</text>
+</svg>
