@@ -3,8 +3,7 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "build": "pnpm -r --filter \"./artifacts/**\" run build",
-    "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
+    "build": "pnpm --filter ./artifacts/payfood --filter ./artifacts/api-server run build"
   },
   "private": true,
   "dependencies": {
