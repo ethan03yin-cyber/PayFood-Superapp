@@ -1,17 +1,9 @@
-{
-  "$schema": "https://vercel.sh",
-  "version": 2,
-  "builds": [
-    {
-      "src": "dist/index.mjs",
-      "use": "@vercel/node"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/(.*)",
-      "dest": "dist/index.mjs"
-    }
-  ]
-}
+import { Router, type IRouter } from "express";
 
+const router: IRouter = Router();
+
+router.get("/healthz", (_req, res) => {
+  res.json({ status: "ok" });
+});
+
+export default router;
