@@ -1,9 +1,9 @@
 {
- {
   "name": "workspace",
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "build": "pnpm -r --filter \"./artifacts/**\" run build",
     "typecheck": "pnpm run typecheck:libs && pnpm -r --filter \"./artifacts/**\" --filter \"./scripts\" --if-present run typecheck"
   },
   "private": true,
