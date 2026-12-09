@@ -5,8 +5,7 @@ import { ArrowDownLeft, ArrowRight, ArrowUpRight, MapPin, Search, ShieldCheck, S
 import { Link, Route, Router, Switch, useLocation } from 'wouter';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-const publishableKey = publishableKeyFromHost(window.location.hostname, import.meta.env.VITE_CLERK_PUBLISHABLE_KEY);
-const proxyUrl = import.meta.env.VITE_CLERK_PROXY_URL;
+const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 const REMEMBER_KEY = 'payfood.remembered-identifier';
 const REMEMBER_ENABLED_KEY = 'payfood.remember-identifier-enabled';
 
@@ -67,5 +66,5 @@ function AppRoutes() {
 
 export default function PayFoodApp() {
   if (!publishableKey) return <main className="pf-config-error"><h1>PayFood setup needed</h1><p>Add <code>VITE_CLERK_PUBLISHABLE_KEY</code> to <code>artifacts/payfood/.env</code> to enable secure sign-in and sign-up.</p></main>;
-  return <Router base={basePath}><ClerkProvider publishableKey={publishableKey} proxyUrl={proxyUrl} signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`}><AppRoutes/></ClerkProvider></Router>;
+  return <Router base={basePath}><ClerkProvider publishableKey={publishableKey} clerkJSUrl="https://jsdelivr.net" signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`}><AppRoutes/></ClerkProvider></Router>;
 }
