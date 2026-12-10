@@ -66,5 +66,6 @@ function AppRoutes() {
 
 export default function PayFoodApp() {
   if (!publishableKey) return <main className="pf-config-error"><h1>PayFood setup needed</h1><p>Add <code>VITE_CLERK_PUBLISHABLE_KEY</code> to <code>artifacts/payfood/.env</code> to enable secure sign-in and sign-up.</p></main>;
-  return <Router base={basePath}><ClerkProvider publishableKey={publishableKey} clerkJSUrl="https://jsdelivr.net" signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`}><AppRoutes/></ClerkProvider></Router>;
+   return <Router base={basePath}><ClerkProvider publishableKey={publishableKey} clerkJSUrl="https://jsdelivr.net" signInUrl={`${basePath}/sign-in`} signUpUrl={`${basePath}/sign-up`}><AppRoutes/></ClerkProvider></Router>;
 }
+
