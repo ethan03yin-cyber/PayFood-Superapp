@@ -10,9 +10,13 @@ const REMEMBER_KEY = 'sandgo.remembered-identifier';
 const REMEMBER_ENABLED_KEY = 'sandgo.remember-identifier-enabled';
 
 const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
-const DISPLAY_NAME = isMobile
-  ? 'SandGo'
-  : 'SandGo (Enjoy future life, enjoy craving, even foods)';
+const DISPLAY_NAME = 'SandGo';
+
+if (typeof document !== 'undefined') {
+  document.title = isMobile
+    ? 'SandGo'
+    : 'SandGo (Enjoy future life, enjoy craving, even foods)';
+}
 
 function rememberedIdentifier() {
   try { return window.localStorage.getItem(REMEMBER_KEY) || ''; } catch { return ''; }
