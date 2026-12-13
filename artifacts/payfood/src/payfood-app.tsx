@@ -736,3 +736,190 @@ function OwnerPage() {
     setPromos(updated);
     saveJSON(PROMO_STORAGE_KEY, updated);
   }
+
+   return (
+    <main className="pf-app">
+      <header className="pf-header">
+        <Brand suffix="Owner" />
+        <nav className="pf-nav">
+          <Link href="/">Customer App</Link>
+          <Link href="/work">Work &amp; Seller Hub</Link>
+        </nav>
+        <HeaderActions />
+      </header>
+
+      <section className="pf-service-section">
+        {!isLoaded ? (
+          <p>Verifying owner credentials...</p>
+        ) : !isOwner ? (
+          <div className="pf-service-card">
+            <h2>Access Restricted</h2>
+            <p>Only the verified SandGo Owner can access the Ban Tool and Discount Creator.</p>
+            <Link href="/" className="pf-card-link">Return home <ArrowRight size={16} /></Link>
+          </div>
+        ) : (
+          <>
+            <div className="pf-section-heading">
+              <div>
+                <p className="pf-kicker"><Shield size={14} /> SANDGO OWNER COMMAND CENTER</p>
+                <h2>Owner Security &amp; Promotions</h2>
+              </div>
+              <p>Verified Owner: {user?.primaryEmailAddress?.emailAddress}</p>
+            </div>
+
+            <div className="pf-service-grid">
+              <article className="pf-service-card ride-card">
+                <div className="pf-service-top">
+                  <div className="pf-service-icon"><Ban size={24} color="#d93025" /></div>
+                  <div className="pf-card-tag">SECURITY · BAN TOOL</div>
+                </div>
+                <h3>Ban Scammer or Hacker</h3>
+                <p>Block malicious accounts from using SandGo across Malaysia.</p>
+                <form onSubmit={handleBanUser} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+                  <input placeholder="Scammer Email or Username" value={banInput} onChange={e => setBanInput(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
+                  <select value={banReason} onChange={e => setBanReason(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}>
+                    <option value="Scammer / Fraudulent Activity">Scammer / Fraudulent Activity</option>
+                    <option value="Hacker / Unauthorized Access">Hacker / Unauthorized Access</option>
+                    <option value="Fake Seller / Non-Delivery">Fake Seller / Non-Delivery</option>
+                    <option value="Unpaid RM 10/mo Seller Fee">Unpaid RM 10/mo Seller Fee</option>
+                  </select>
+                  <button type="submit" className="pf-primary-button" style={{ background: '#d93025' }}>
+                    <Ban size={16} /> Ban Account Immediately
+                  </button>
+                </form>
+
+                {bannedUsers.length > 0 && (
+                  <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <strong>Banned List ({bannedUsers.length}):</strong>
+                    {bannedUsers.map(b => (
+                      <div key={b.identifier} style={{ padding: '8px 12px', background: '#fff', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
+                        <div><strong>{b.identifier}</strong> — {b.reason}</div>
+                        <button type="button" onClick={() => handleUnban(b.identifier)} style={{ color: '#d93025', border: 'none', background: 'none', cursor: 'pointer', fontWeight: 700 }}>Unban</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </article>
+
+              <article className="pf-service-card market-card">
+                <div className="pf-service-top">
+                  <div className="pf-service-icon"><Tag size={24} color="#16a34a" /></div>
+                  <div className="pf-card-tag">OWNER DISCOUNTS</div>
+                </div>
+                <h3>Create Official Discount Code</h3>
+                <p>Only you as the Owner can create RM discount vouchers for customers.</p>
+                <form onSubmit={handleCreatePromo} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
+                  <input placeholder="Promo Code (e.g. MERDEKA10)" value={newPromoCode} onChange={e => setNewPromoCode(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
+                  <input type="number" step="0.50" placeholder="Discount Amount in RM (e.g. 10)" value={newPromoAmount} onChange={e => setNewPromoAmount(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
+                  <input placeholder="Description (e.g. RM 10 off Malaysia rides & food)" value={newPromoDesc} onChange={e => setNewPromoDesc(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
+                  <button type="submit" className="pf-small-cta"><Plus size={16} /> Publish Discount Code</button>
+                </form>
+
+                <div style={{ marginTop: '16px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                  <strong>Active Owner Promos ({promos.length}):</strong>
+                  {promos.map(p => (
+                    <div key={p.code} style={{ padding: '8px 12px', background: '#fff', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '13px' }}>
+                      <div><strong>{p.code}</strong> (-RM {p.discountRM.toFixed(2)}) · {p.description}</div>
+                      <button type="button" onClick={() => handleDeletePromo(p.code)} aria-label="Delete promo" style={{ border: 'none', background: 'none', cursor: 'pointer', color: '#6b7280' }}><Trash2 size={15} /></button>
+                    </div>
+                  ))}
+                </div>
+              </article>
+            </div>
+          </>
+        )}
+      </section>
+    </main>
+  );
+}
+
+function RememberedSignIn() {
+  const { user, isLoaded } = useUser();
+  const [remember, setRemember] = useState(rememberedPreference);
+  const [identifier] = useState(rememberedIdentifier);
+  useEffect(() => {
+    try {
+      localStorage.setItem(REMEMBER_ENABLED_KEY, String(remember));
+      if (!remember) localStorage.removeItem(REMEMBER_KEY);
+    } catch { /* Storage is optional */ }
+  }, [remember]);
+  useEffect(() => {
+    if (!isLoaded || !user || !remember) return;
+    const value = user.primaryEmailAddress?.emailAddress || user.username;
+    if (!value) return;
+    try { localStorage.setItem(REMEMBER_KEY, value); } catch { /* Optional */ }
+  }, [isLoaded, remember, user]);
+  return (
+    <div className="pf-auth-widget">
+      <SignIn
+        routing="path"
+        path={`${basePath}/sign-in`}
+        signUpUrl={`${basePath}/sign-up`}
+        initialValues={identifier ? { identifier } : undefined}
+      />
+      <label className="pf-remember">
+        <input type="checkbox" checked={remember} onChange={event => setRemember(event.target.checked)} />
+        <p style={{ display: 'inline', marginLeft: '6px' }}>Remember my email or username on this device</p>
+      </label>
+      <p className="pf-privacy-note">Only your email or username is remembered—not your password. After signing out, you’ll need to authenticate again.</p>
+    </div>
+  );
+}
+
+function AuthLayout({ mode }: { mode: 'sign-in' | 'sign-up' }) {
+  return (
+    <main className="pf-auth-page">
+      <section className="pf-auth-aside">
+        <Brand />
+        <div className="pf-auth-promo">
+          <p className="pf-kicker">SANDGO MALAYSIA</p>
+          <h1>Your country,<br /><em>in good hands.</em></h1>
+          <p>One account for rides, food, drinks, and local shops across Malaysia.</p>
+          <div className="pf-auth-perks">
+            <div>🚗 Ride across Malaysia</div>
+            <div>🧋 Order food, drinks &amp; products</div>
+          </div>
+        </div>
+        <p className="pf-auth-footnote">MADE FOR MALAYSIA</p>
+      </section>
+      <section className="pf-auth-main">
+        <div className="pf-auth-mobile-brand"><Brand /></div>
+        <div className="pf-auth-heading">
+          <p className="pf-kicker">{mode === 'sign-in' ? 'WELCOME BACK' : 'JOIN SANDGO'}</p>
+          <h2>{mode === 'sign-in' ? 'Sign in to SandGo' : 'Create your account'}</h2>
+          <p>{mode === 'sign-in' ? 'Your next ride or meal across Malaysia is ready.' : 'One account brings rides, food, drinks & shopping together.'}</p>
+        </div>
+        {mode === 'sign-in' ? (
+          <RememberedSignIn />
+        ) : (
+          <div className="pf-auth-widget">
+            <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+            <p className="pf-privacy-note">Your account is protected by secure authentication.</p>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default function App() {
+  const key = publishableKey || publishableKeyFromHost(window.location.hostname);
+
+  return (
+    <ClerkProvider publishableKey={key}>
+      <BannedGuard>
+        <Router base={basePath}>
+          <Switch>
+            <Route path="/sign-in">{() => <AuthLayout mode="sign-in" />}</Route>
+            <Route path="/sign-up">{() => <AuthLayout mode="sign-up" />}</Route>
+            <Route path="/work">{() => <WorkPage />}</Route>
+            <Route path="/work/">{() => <WorkPage />}</Route>
+            <Route path="/owner">{() => <OwnerPage />}</Route>
+            <Route path="/">{() => <HomePage />}</Route>
+            <Route>{() => <HomePage />}</Route>
+          </Switch>
+        </Router>
+      </BannedGuard>
+    </ClerkProvider>
+  );
+}
