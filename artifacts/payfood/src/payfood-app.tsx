@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { ClerkProvider, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, MapPin, Search, ShieldCheck, ShoppingBag, Sparkles, Utensils, Wallet } from 'lucide-react';
-import { Link, Route, Router, Switch, useLocation } from 'wouter';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, MapPin, Search, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { Link, Route, Router, Switch } from 'wouter';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 const publishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
@@ -111,7 +111,7 @@ function HomePage() {
             </div>
             <h3>Book a ride</h3>
             <p>Set your pickup and destination. Find the ride that fits your day.</p>
-            <a className="pf-card-link" href="https://www.google.com/maps" target="_blank" rel="noreferrer">Plan a ride <ArrowRight size={16}/></a>
+            <a className="pf-card-link" href="https://google.com" target="_blank" rel="noreferrer">Plan a ride <ArrowRight size={16}/></a>
             <div className="pf-card-illustration ride-illustration" aria-hidden="true"><span>✦</span><b>GO</b></div>
           </article>
           <article className="pf-service-card market-card" id="marketplace">
@@ -188,15 +188,14 @@ function RememberedSignIn() {
     </div>
   );
 }
-
 function AuthLayout({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   return (
     <main className="pf-auth-page">
       <section className="pf-auth-aside">
-        <Brand/>
+        <Brand />
         <div className="pf-auth-promo">
           <span className="pf-kicker">SANDGO</span>
-          <h1>Your city,<br/><em>in good hands.</em></h1>
+          <h1>Your city,<br /><em>in good hands.</em></h1>
           <p>One account for rides, meals, and local finds that make your day easier.</p>
           <div className="pf-auth-perks">
             <span><span>🚗</span> Ride around town</span>
@@ -206,14 +205,38 @@ function AuthLayout({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         <span className="pf-auth-footnote">MADE FOR YOUR EVERYDAY</span>
       </section>
       <section className="pf-auth-main">
-        <div className="pf-auth-mobile-brand"><Brand/></div>
+        <div className="pf-auth-mobile-brand"><Brand /></div>
         <div className="pf-auth-heading">
           <span className="pf-kicker">{mode === 'sign-in' ? 'WELCOME BACK' : 'JOIN SANDGO'}</span>
           <h2>{mode === 'sign-in' ? 'Sign in to SandGo' : 'Create your account'}</h2>
           <p>{mode === 'sign-in' ? 'Your next trip or local favourite is just ahead.' : 'One account brings your everyday services together.'}</p>
         </div>
         {mode === 'sign-in' ? (
-          <RememberedSignIn/>
+          <RememberedSignIn />
         ) : (
           <div className="pf-auth-widget">
-            <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`}/>
+            <SignUp routing="path" path={`${basePath}/sign-up`} signInUrl={`${basePath}/sign-in`} />
+            <p className="pf-privacy-note">Your account is protected by secure authentication.</p>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+export default function App() {
+  const key = publishableKey || publishableKeyFromHost(window.location.hostname);
+
+  return (
+    <ClerkProvider publishableKey={key}>
+      <Router base={basePath}>
+        <Switch>
+          <Route path="/sign-in">{() => <AuthLayout mode="sign-in" />}</Route>
+          <Route path="/sign-up">{() => <AuthLayout mode="sign-up" />}</Route>
+          <Route path="/">{() => <HomePage />}</Route>
+          <Route>{() => <HomePage />}</Route>
+        </Switch>
+      </Router>
+    </ClerkProvider>
+  );
+}
