@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ClerkProvider, SignIn, SignUp, useClerk, useUser } from '@clerk/react';
 import { publishableKeyFromHost } from '@clerk/react/internal';
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, MapPin, Search, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bike, CheckCircle2, MapPin, Power, Search, Shield, ShieldCheck, Sparkles, Wallet } from 'lucide-react';
 import { Link, Route, Router, Switch } from 'wouter';
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -25,18 +25,55 @@ function rememberedPreference() {
   try { return window.localStorage.getItem(REMEMBER_ENABLED_KEY) === 'true'; } catch { return false; }
 }
 
-function Brand() {
+function Brand({ suffix = '' }: { suffix?: string }) {
   return (
     <Link href="/" className="pf-brand" aria-label="SandGo home">
       <span className="pf-brand-mark"><ArrowDownLeft size={22} strokeWidth={2.8} /></span>
-      <span>{DISPLAY_NAME}</span>
+      <span>{DISPLAY_NAME}{suffix ? ` ${suffix}` : ''}</span>
     </Link>
   );
 }
 
-function HomePage() {
+function HeaderActions() {
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
+  const isOwner = isLoaded && user?.publicMetadata?.role === 'owner';
+
+  return (
+    <div className="pf-header-actions">
+      {isLoaded && user ? (
+        <>
+          {isOwner && (
+            <Link
+              href="/owner"
+              style={{
+                background: '#d93025',
+                color: '#ffffff',
+                padding: '4px 10px',
+                borderRadius: '999px',
+                fontSize: '12px',
+                fontWeight: 700,
+                textDecoration: 'none',
+                letterSpacing: '0.04em',
+              }}
+            >
+              OWNER
+            </Link>
+          )}
+          <span className="pf-greeting">Hi, {user.firstName || user.username || 'there'}</span>
+          <button className="pf-text-button" onClick={() => signOut({ redirectUrl: basePath || '/' })}>Sign out</button>
+        </>
+      ) : (
+        <>
+          <Link className="pf-text-button" href="/sign-in">Sign in</Link>
+          <Link className="pf-small-cta" href="/sign-up">Create account <ArrowRight size={15}/></Link>
+        </>
+      )}
+    </div>
+  );
+}
+
+function HomePage() {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
   return (
@@ -47,20 +84,9 @@ function HomePage() {
           <a href="#services">Services</a>
           <a href="#marketplace">Marketplace</a>
           <a href="#how">How it works</a>
+          <Link href="/work">Work mode</Link>
         </nav>
-        <div className="pf-header-actions">
-          {isLoaded && user ? (
-            <>
-              <span className="pf-greeting">Hi, {user.firstName || user.username || 'there'}</span>
-              <button className="pf-text-button" onClick={() => signOut({ redirectUrl: basePath || '/' })}>Sign out</button>
-            </>
-          ) : (
-            <>
-              <Link className="pf-text-button" href="/sign-in">Sign in</Link>
-              <Link className="pf-small-cta" href="/sign-up">Create account <ArrowRight size={15}/></Link>
-            </>
-          )}
-        </div>
+        <HeaderActions />
       </header>
       <section className="pf-hero">
         <div className="pf-hero-copy">
@@ -148,7 +174,7 @@ function HomePage() {
       <footer className="pf-footer">
         <Brand/>
         <span>Rides, local finds, and more—made for your day.</span>
-        <a href="/work/">Work with SandGo <ArrowUpRight size={14}/></a>
+        <Link href="/work">Work with SandGo <ArrowUpRight size={14}/></Link>
       </footer>
       {notice && (
         <div className="pf-notice" role="status">
@@ -156,6 +182,161 @@ function HomePage() {
           <button type="button" aria-label="Dismiss" onClick={() => setNotice('')}>×</button>
         </div>
       )}
+    </main>
+  );
+ }
+function WorkPage() {
+  const [online, setOnline] = useState(false);
+  const [earnings, setEarnings] = useState(48.5);
+  const [acceptedJob, setAcceptedJob] = useState<string | null>(null);
+
+  const sampleJobs = [
+    { id: 'JOB-101', type: 'Food Delivery', route: 'SS2 Petaling Jaya → Damansara Uptown', fare: 12.5 },
+    { id: 'JOB-102', type: 'SandGo Ride', route: 'KL Sentral → Mid Valley Megamall', fare: 16.0 },
+  ];
+
+  return (
+    <main className="pf-app">
+      <header className="pf-header">
+        <Brand suffix="Work" />
+        <nav className="pf-nav" aria-label="Work navigation">
+          <Link href="/">Customer App</Link>
+          <a href="#jobs">Available Jobs</a>
+        </nav>
+        <HeaderActions />
+      </header>
+
+      <section className="pf-service-section" id="jobs">
+        <div className="pf-section-heading">
+          <div>
+            <span className="pf-kicker"><Bike size={14} /> PARTNER & RIDER PORTAL</span>
+            <h2>SandGo Work Dashboard</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => setOnline(!online)}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '10px 18px',
+              borderRadius: '999px',
+              border: 'none',
+              fontWeight: 700,
+              cursor: 'pointer',
+              background: online ? '#16a34a' : '#1f2937',
+              color: '#ffffff',
+            }}
+          >
+            <Power size={16} />
+            {online ? 'Online · Receiving Jobs' : 'Offline · Tap to Go Online'}
+          </button>
+        </div>
+
+        <div className="pf-service-grid">
+          <article className="pf-service-card ride-card">
+            <div className="pf-service-top">
+              <span className="pf-service-icon">💰</span>
+              <span className="pf-card-tag">SANDPAY WALLET</span>
+            </div>
+            <h3>Today’s Earnings: RM {earnings.toFixed(2)}</h3>
+            <p>Instant payouts to your SandPay balance after every completed ride or delivery.</p>
+          </article>
+
+          <article className="pf-service-card market-card">
+            <div className="pf-service-top">
+              <span className="pf-service-icon">📍</span>
+              <span className="pf-card-tag">{online ? 'LIVE REQUESTS' : 'STANDBY'}</span>
+            </div>
+            <h3>{online ? 'Nearby Requests' : 'Go online to see requests'}</h3>
+            {!online ? (
+              <p>Switch your status to Online to start accepting rides and food deliveries around Klang Valley.</p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '10px' }}>
+                {sampleJobs.map(job => (
+                  <div
+                    key={job.id}
+                    style={{
+                      padding: '12px',
+                      borderRadius: '12px',
+                      background: 'rgba(255,255,255,0.85)',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      gap: '10px',
+                    }}
+                  >
+                    <div>
+                      <strong>{job.type} · RM {job.fare.toFixed(2)}</strong>
+                      <div style={{ fontSize: '13px', opacity: 0.8 }}>{job.route}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="pf-small-cta"
+                      disabled={acceptedJob === job.id}
+                      onClick={() => {
+                        setAcceptedJob(job.id);
+                        setEarnings(prev => prev + job.fare);
+                      }}
+                    >
+                      {acceptedJob === job.id ? <><CheckCircle2 size={15} /> Completed</> : 'Accept'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </article>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function OwnerPage() {
+  const { user, isLoaded } = useUser();
+  const isOwner = isLoaded && user?.publicMetadata?.role === 'owner';
+
+  return (
+    <main className="pf-app">
+      <header className="pf-header">
+        <Brand suffix="Owner" />
+        <nav className="pf-nav">
+          <Link href="/">Customer App</Link>
+          <Link href="/work">Work Mode</Link>
+        </nav>
+        <HeaderActions />
+      </header>
+      <section className="pf-service-section">
+        {!isLoaded ? (
+          <p>Checking owner permissions...</p>
+        ) : !isOwner ? (
+          <div className="pf-service-card">
+            <h2>Access Restricted</h2>
+            <p>Only the verified SandGo owner account can view this page.</p>
+            <Link href="/" className="pf-card-link">Return home <ArrowRight size={16} /></Link>
+          </div>
+        ) : (
+          <>
+            <div className="pf-section-heading">
+              <div>
+                <span className="pf-kicker"><Shield size={14} /> ADMIN CONTROL PANEL</span>
+                <h2>Welcome back, {user?.firstName || 'Owner'}</h2>
+              </div>
+              <p>Signed in as {user?.primaryEmailAddress?.emailAddress}</p>
+            </div>
+            <div className="pf-service-grid">
+              <article className="pf-service-card ride-card">
+                <h3>Platform Status</h3>
+                <p>SandGo Customer App &amp; SandGo Work are live on Cloudflare Workers with Clerk authentication enabled.</p>
+              </article>
+              <article className="pf-service-card market-card">
+                <h3>Currency &amp; Region</h3>
+                <p>Active region: Malaysia (RM) · Owner role verified via Clerk Metadata.</p>
+              </article>
+            </div>
+          </>
+        )}
+      </section>
     </main>
   );
 }
@@ -192,6 +373,7 @@ function RememberedSignIn() {
     </div>
   );
 }
+
 function AuthLayout({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   return (
     <main className="pf-auth-page">
@@ -237,6 +419,9 @@ export default function App() {
         <Switch>
           <Route path="/sign-in">{() => <AuthLayout mode="sign-in" />}</Route>
           <Route path="/sign-up">{() => <AuthLayout mode="sign-up" />}</Route>
+          <Route path="/work">{() => <WorkPage />}</Route>
+          <Route path="/work/">{() => <WorkPage />}</Route>
+          <Route path="/owner">{() => <OwnerPage />}</Route>
           <Route path="/">{() => <HomePage />}</Route>
           <Route>{() => <HomePage />}</Route>
         </Switch>
@@ -244,3 +429,4 @@ export default function App() {
     </ClerkProvider>
   );
 }
+
