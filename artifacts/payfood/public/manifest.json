@@ -1,0 +1,15 @@
+{
+  "short_name": "SandGo",
+  "name": "SandGo (Enjoy future life, enjoy craving, even foods)",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#d93025",
+  "display": "standalone"
+}
