@@ -29,7 +29,7 @@ function Brand() {
   return (
     <Link href="/" className="pf-brand" aria-label="SandGo home">
       <span className="pf-brand-mark"><ArrowDownLeft size={22} strokeWidth={2.8} /></span>
-      <span>{DISPLAY_NAME}<span className="pf-brand-period">.</span></span>
+      <span>{DISPLAY_NAME}</span>
     </Link>
   );
 }
