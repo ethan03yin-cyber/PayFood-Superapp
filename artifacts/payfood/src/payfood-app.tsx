@@ -184,7 +184,8 @@ function HomePage() {
       )}
     </main>
   );
- }
+}
+
 function WorkPage() {
   const [online, setOnline] = useState(false);
   const [earnings, setEarnings] = useState(48.5);
@@ -429,4 +430,3 @@ export default function App() {
     </ClerkProvider>
   );
 }
-
