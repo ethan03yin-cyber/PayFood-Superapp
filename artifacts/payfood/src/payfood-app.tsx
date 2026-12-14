@@ -22,6 +22,7 @@ const DEMO_UNLOCKED_KEY = 'sandgo.demo-session-unlocked';
 const DEMO_CODES_KEY = 'sandgo.owner-demo-codes';
 const WALLET_BALANCE_KEY = 'sandgo.wallet-balance';
 const PAYLATER_BALANCE_KEY = 'sandgo.paylater-limit';
+const DRIVER_GPS_KEY = 'sandgo.driver-live-gps';
 
 const isMobile = typeof window !== 'undefined' && window.innerWidth <= 768;
 const DISPLAY_NAME = 'SandGo';
@@ -35,6 +36,7 @@ if (typeof document !== 'undefined') {
 type BannedUser = { identifier: string; reason: string; date: string };
 type PromoCode = { code: string; discountRM: number; description: string };
 type DemoCode = { code: string; bonusRM: number; note: string };
+type DriverGPS = { lat: number; lng: number; active: boolean; updatedAt: string };
 type MarketItem = {
   id: string;
   name: string;
@@ -200,19 +202,11 @@ function BannedGuard({ children }: { children: React.ReactNode }) {
           <h2>SandGo Demo Mode Locked</h2>
           <p>This app is currently in private Family Demo Mode. Enter the Owner’s Demo Password to continue.</p>
           <form onSubmit={handleUnlockDemo} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '14px' }}>
-            <input
-              type="password"
-              placeholder="Enter Demo Password"
-              value={passAttempt}
-              onChange={e => setPassAttempt(e.target.value)}
-              style={{ padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db', textAlign: 'center' }}
-            />
+            <input type="password" placeholder="Enter Demo Password" value={passAttempt} onChange={e => setPassAttempt(e.target.value)} style={{ padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db', textAlign: 'center' }} />
             {passError && <p style={{ color: '#d93025', fontSize: '13px', fontWeight: 600 }}>{passError}</p>}
             <button type="submit" className="pf-primary-button">Unlock Demo Mode</button>
           </form>
-          <div style={{ marginTop: '14px' }}>
-            <Link href="/sign-in" style={{ fontSize: '13px', color: '#6b7280' }}>Owner Sign In</Link>
-          </div>
+          <div style={{ marginTop: '14px' }}><Link href="/sign-in" style={{ fontSize: '13px', color: '#6b7280' }}>Owner Sign In</Link></div>
         </div>
       </main>
     );
@@ -221,10 +215,7 @@ function BannedGuard({ children }: { children: React.ReactNode }) {
   return (
     <>
       {isDemoMode && (
-        <div style={{
-          background: '#fef3c7', color: '#92400e', textAlign: 'center',
-          padding: '6px 12px', fontSize: '12px', fontWeight: 700, borderBottom: '1px solid #f59e0b'
-        }}>
+        <div style={{ background: '#fef3c7', color: '#92400e', textAlign: 'center', padding: '6px 12px', fontSize: '12px', fontWeight: 700, borderBottom: '1px solid #f59e0b' }}>
           🔒 DEMO MODE ON (Password Protected) — Family Test &amp; Play Mode
         </div>
       )}
@@ -233,118 +224,255 @@ function BannedGuard({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SandGoWallets({
-  walletRM, setWalletRM, payLaterRM, setPayLaterRM, onNotify
-}: {
-  walletRM: number;
-  setWalletRM: (v: number) => void;
-  payLaterRM: number;
-  setPayLaterRM: (v: number) => void;
-  onNotify: (msg: string) => void;
-}) {
-  const { user, isLoaded } = useUser();
-  const [topUpAmount, setTopUpAmount] = useState('20');
-  const [method, setMethod] = useState<'TnG eWallet' | 'Online Banking (FPX)'>('TnG eWallet');
-  const [demoInput, setDemoInput] = useState('');
+function LiveDriverTracker() {
+  const [driverGps, setDriverGps] = useState<DriverGPS>(() =>
+    loadJSON<DriverGPS>(DRIVER_GPS_KEY, { lat: 3.1073, lng: 101.6067, active: true, updatedAt: 'Live' })
+  );
+  const [simOffset, setSimOffset] = useState(0);
 
-  if (!isLoaded || !user) return null;
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const latest = loadJSON<DriverGPS | null>(DRIVER_GPS_KEY, null);
+      if (latest) {
+        setDriverGps(latest);
+      } else {
+        setSimOffset(prev => (prev >= 0.004 ? 0 : Number((prev + 0.0005).toFixed(4))));
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
 
-  const isDemoOn = loadJSON<boolean>(DEMO_MODE_KEY, true);
-  const demoCodes = loadJSON<DemoCode[]>(DEMO_CODES_KEY, DEFAULT_DEMO_CODES);
-
-  function handleTopUp(e: React.FormEvent) {
-    e.preventDefault();
-    const amt = parseFloat(topUpAmount);
-    if (isNaN(amt) || amt <= 0) {
-      onNotify('Enter a valid RM amount to top up.');
-      return;
-    }
-    const updated = Number((walletRM + amt).toFixed(2));
-    setWalletRM(updated);
-    saveJSON(WALLET_BALANCE_KEY, updated);
-    onNotify(`Top-Up Success! Added RM ${amt.toFixed(2)} via ${method}. New SandGo Wallet: RM ${updated.toFixed(2)}`);
-  }
-
-  function handleRedeemDemoCode(e: React.FormEvent) {
-    e.preventDefault();
-    const found = demoCodes.find(d => d.code.toUpperCase() === demoInput.trim().toUpperCase());
-    if (!found) {
-      onNotify('Invalid Demo Code. Ask the Owner for an active family demo code!');
-      return;
-    }
-    const updated = Number((walletRM + found.bonusRM).toFixed(2));
-    setWalletRM(updated);
-    saveJSON(WALLET_BALANCE_KEY, updated);
-    setDemoInput('');
-    onNotify(`Demo Code ${found.code} redeemed! +RM ${found.bonusRM.toFixed(2)} added to SandGo Wallet!`);
-  }
+  const lat = Number((driverGps.lat + simOffset).toFixed(5));
+  const lng = Number((driverGps.lng + simOffset).toFixed(5));
+  const etaMins = Math.max(1, Math.round((0.005 - simOffset) * 800));
+  const mapUrl = `https://openstreetmap.org{lng - 0.01}%2C${lat - 0.01}%2C${lng + 0.01}%2C${lat + 0.01}&layer=mapnik&marker=${lat}%2C${lng}`;
 
   return (
-    <section className="pf-service-section" id="wallets">
-      <div className="pf-section-heading">
+    <div className="pf-service-card" style={{ marginTop: '16px', padding: '16px', border: '1.5px solid #16a34a' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
         <div>
-          <p className="pf-kicker">💳 YOUR SANDGO PAYMENTS</p>
-          <h2>SandGo Wallet &amp; Sand Pay Later</h2>
+          <p className="pf-kicker" style={{ color: '#16a34a', margin: 0 }}>🛰️ LIVE DRIVER GPS TRACKER</p>
+          <h3 style={{ margin: '4px 0' }}>🚗 Driver is {etaMins} min{etaMins > 1 ? 's' : ''} away</h3>
+          <p style={{ fontSize: '13px', opacity: 0.85, margin: 0 }}>Live Coordinates: {lat}, {lng} · Updated {driverGps.updatedAt}</p>
         </div>
-        <p>Signed in as {user.firstName || user.username}</p>
+        <a href={`https://google.com{lat},${lng}`} target="_blank" rel="noreferrer" className="pf-small-cta">
+          Open Full Map <ArrowUpRight size={14} />
+        </a>
       </div>
-
-      <div className="pf-service-grid">
-        <article className="pf-service-card ride-card">
-          <div className="pf-service-top">
-            <div className="pf-service-icon">👛</div>
-            <div className="pf-card-tag">SANDGO WALLET</div>
-          </div>
-          <h3>Balance: RM {walletRM.toFixed(2)}</h3>
-          <p>Add money with <strong>TnG eWallet</strong> or <strong>Malaysian Bank (FPX)</strong> to pay for rides, food, drinks &amp; products.</p>
-          <form onSubmit={handleTopUp} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
-            <select value={method} onChange={e => setMethod(e.target.value as 'TnG eWallet' | 'Online Banking (FPX)')} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', fontWeight: 600 }}>
-              <option value="TnG eWallet">Touch 'n Go eWallet (TnG)</option>
-              <option value="Online Banking (FPX)">Bank Transfer / FPX (Maybank, CIMB, Public Bank)</option>
-            </select>
-            <input type="number" min={1} step="1" value={topUpAmount} onChange={e => setTopUpAmount(e.target.value)} style={{ width: '80px', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-            <button type="submit" className="pf-small-cta">+ Add Money</button>
-          </form>
-          {isDemoOn && (
-            <form onSubmit={handleRedeemDemoCode} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed #d1d5db' }}>
-              <input placeholder="Demo Code (e.g. FAMILY100)" value={demoInput} onChange={e => setDemoInput(e.target.value)} style={{ flex: '1 1 140px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #f59e0b', background: '#fffbeb' }} />
-              <button type="submit" className="pf-small-cta" style={{ background: '#d97706' }}>Redeem Demo Code</button>
-            </form>
-          )}
-        </article>
-
-        <article className="pf-service-card market-card">
-          <div className="pf-service-top">
-            <div className="pf-service-icon">⏳</div>
-            <div className="pf-card-tag">SAND PAY LATER</div>
-          </div>
-          <h3>Available Limit: RM {payLaterRM.toFixed(2)}</h3>
-          <p>Order meals, drinks, or Malaysia rides now and pay later inside SandGo.</p>
-          <button type="button" className="pf-card-link" onClick={() => {
-            const reset = 200.0;
-            setPayLaterRM(reset);
-            saveJSON(PAYLATER_BALANCE_KEY, reset);
-            onNotify('Sand Pay Later limit verified (RM 200.00 available)!');
-          }}>
-            Verify Sand Pay Later Limit <ArrowRight size={16} />
-          </button>
-        </article>
-      </div>
-    </section>
+      <iframe title="Live Driver Map" src={mapUrl} style={{ width: '100%', height: '220px', border: 'none', borderRadius: '12px' }} />
+    </div>
   );
 }
 
+function LiveDriverTracker() {
+  const [driverGps, setDriverGps] = useState<DriverGPS>(() =>
+    loadJSON<DriverGPS>(DRIVER_GPS_KEY, { lat: 3.1073, lng: 101.6067, active: true, updatedAt: 'Live' })
+  );
+  const [simOffset, setSimOffset] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const latest = loadJSON<DriverGPS | null>(DRIVER_GPS_KEY, null);
+      if (latest) {
+        setDriverGps(latest);
+      } else {
+        setSimOffset(prev => (prev >= 0.004 ? 0 : Number((prev + 0.0005).toFixed(4))));
+      }
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const lat = Number((driverGps.lat + simOffset).toFixed(5));
+  const lng = Number((driverGps.lng + simOffset).toFixed(5));
+  const etaMins = Math.max(1, Math.round((0.005 - simOffset) * 800));
+  const mapUrl = `https://openstreetmap.org{lng - 0.01}%2C${lat - 0.01}%2C${lng + 0.01}%2C${lat + 0.01}&layer=mapnik&marker=${lat}%2C${lng}`;
+
+  return (
+    <div className="pf-service-card" style={{ marginTop: '16px', padding: '16px', border: '1.5px solid #16a34a' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+        <div>
+          <p className="pf-kicker" style={{ color: '#16a34a', margin: 0 }}>🛰️ LIVE DRIVER GPS TRACKER</p>
+          <h3 style={{ margin: '4px 0' }}>🚗 Driver is {etaMins} min{etaMins > 1 ? 's' : ''} away</h3>
+          <p style={{ fontSize: '13px', opacity: 0.85, margin: 0 }}>
+            Live Coordinates: {lat}, {lng} · Updated {driverGps.updatedAt}
+          </p>
+        </div>
+        <a href={`https://google.com{lat},${lng}`} target="_blank" rel="noreferrer" className="pf-small-cta">
+          Open Full Map <ArrowUpRight size={14} />
+        </a>
+      </div>
+      <iframe title="Live Driver Map" src={mapUrl} style={{ width: '100%', height: '220px', border: 'none', borderRadius: '12px' }} />
+    </div>
+  );
+}
+
+function HomePage() {
+  const [query, setQuery] = useState('');
+  const [notice, setNotice] = useState('');
+  const [selectedState, setSelectedState] = useState('Kuala Lumpur');
+  const [pickup, setPickup] = useState('');
+  const [dropoff, setDropoff] = useState('');
+  const [isLongDistance, setIsLongDistance] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<'All' | 'Food' | 'Drink' | 'Product'>('All');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState<PromoCode | null>(null);
+  const [payWith, setPayWith] = useState<'SandGo Wallet' | 'Sand Pay Later'>('SandGo Wallet');
+  const [walletRM, setWalletRM] = useState<number>(() => loadJSON<number>(WALLET_BALANCE_KEY, 50.0));
+  const [payLaterRM, setPayLaterRM] = useState<number>(() => loadJSON<number>(PAYLATER_BALANCE_KEY, 200.0));
+
+  const items = loadJSON<MarketItem[]>(PRODUCTS_STORAGE_KEY, DEFAULT_ITEMS);
+  const promos = loadJSON<PromoCode[]>(PROMO_STORAGE_KEY, DEFAULT_PROMOS);
+
+  const filteredItems = items.filter(item => {
+    const matchesCat = categoryFilter === 'All' || item.category === categoryFilter;
+    const matchesSearch = !query || item.name.toLowerCase().includes(query.toLowerCase()) || item.state.toLowerCase().includes(query.toLowerCase());
+    return matchesCat && matchesSearch;
+  });
+
+  function chargeUser(amount: number, label: string) {
+    if (payWith === 'SandGo Wallet') {
+      if (walletRM < amount) {
+        setNotice(`Not enough balance in SandGo Wallet (RM ${walletRM.toFixed(2)}). Top up via TnG/Bank or switch to Sand Pay Later!`);
+        return;
+      }
+      const next = Number((walletRM - amount).toFixed(2));
+      setWalletRM(next);
+      saveJSON(WALLET_BALANCE_KEY, next);
+      setNotice(`${label} — Paid RM ${amount.toFixed(2)} via SandGo Wallet (Left: RM ${next.toFixed(2)})!`);
+    } else {
+      if (payLaterRM < amount) {
+        setNotice(`Not enough Sand Pay Later limit (RM ${payLaterRM.toFixed(2)}).`);
+        return;
+      }
+      const next = Number((payLaterRM - amount).toFixed(2));
+      setPayLaterRM(next);
+      saveJSON(PAYLATER_BALANCE_KEY, next);
+      setNotice(`${label} — Paid RM ${amount.toFixed(2)} via Sand Pay Later (Limit left: RM ${next.toFixed(2)})!`);
+    }
+  }
+
+  function handleApplyPromo() {
+    const found = promos.find(p => p.code.toUpperCase() === promoInput.trim().toUpperCase());
+    if (found) {
+      setAppliedPromo(found);
+      setNotice(`Promo ${found.code} applied! RM ${found.discountRM.toFixed(2)} discount active.`);
+    } else {
+      setNotice('Invalid promo code. Check active owner promos.');
+    }
+  }
+
+  function handleOrderItem(item: MarketItem) {
+    const discount = appliedPromo ? appliedPromo.discountRM : 0;
+    const finalPrice = Math.max(0, item.price - discount);
+    chargeUser(finalPrice, `Ordered ${item.emoji} ${item.name} (${item.state})`);
+  }
+
+  return (
+    <main className="pf-app">
+      <header className="pf-header">
+        <Brand />
+        <nav className="pf-nav" aria-label="Main navigation">
+          <a href="#rides">Rides (All Malaysia)</a>
+          <a href="#marketplace">Food, Drinks &amp; Shop</a>
+          <Link href="/work">Work &amp; Seller Hub</Link>
+        </nav>
+        <HeaderActions />
+      </header>
+
+      <SandGoWallets walletRM={walletRM} setWalletRM={setWalletRM} payLaterRM={payLaterRM} setPayLaterRM={setPayLaterRM} onNotify={setNotice} />
+
+      <section className="pf-hero">
+        <div className="pf-hero-copy">
+          <p className="pf-kicker"><Sparkles size={14}/> ALL OF MALAYSIA IN ONE APP</p>
+          <h1>Rides, food, drinks &amp; local shops.<br/><em>Across every state.</em></h1>
+          <p>Travel anywhere in Malaysia, order hot meals and drinks, or shop local products—all in SandGo.</p>
+          <div className="pf-search">
+            <MapPin size={18}/>
+            <input aria-label="Search" placeholder="Search Nasi Lemak, Teh Tarik, Penang, KL..." value={query} onChange={event => setQuery(event.target.value)} />
+            <button type="button" aria-label="Search" onClick={() => setNotice(query ? `Showing results for “${query}” across Malaysia.` : 'Type a food, drink, product, or state to search.')}><Search size={18}/></button>
+          </div>
+          <div className="pf-trust"><ShieldCheck size={16}/> Nationwide Coverage · 13 States &amp; 3 Federal Territories (RM)</div>
+        </div>
+        <div className="pf-hero-art" role="img" aria-label="SandGo Malaysia Super-App">
+          <div className="pf-art-image"/>
+          <div className="pf-float-card pf-float-ride"><div className="pf-float-icon ride-icon">🚗</div><div><b>Malaysia-Wide Rides</b><small>KL, PJ, Penang, JB, Sabah &amp; Sarawak</small></div><ArrowUpRight size={17}/></div>
+          <div className="pf-float-card pf-float-food"><div className="pf-float-icon food-icon">🧋</div><div><b>Food, Drinks &amp; Products</b><small>Order from verified RM 10/mo sellers</small></div></div>
+          <div className="pf-art-badge">100% MALAYSIA SUPER-APP</div>
         </div>
       </section>
 
-      <section className="pf-how" id="how">
-        <div className="pf-how-icon"><Store size={23}/></div>
-        <div>
-          <p className="pf-kicker">SELL OR DRIVE ON SANDGO</p>
-          <h2>Open your store for RM 10/month, or drive &amp; earn daily.</h2>
-          <p>Sell food, drinks, or products across Malaysia, or start a driver/rider shift anytime.</p>
+            <section className="pf-service-section" id="rides">
+        <div className="pf-section-heading">
+          <div>
+            <p className="pf-kicker">BOOK A RIDE ANYWHERE IN MALAYSIA</p>
+            <h2>Where are you heading today?</h2>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            <select value={selectedState} onChange={e => setSelectedState(e.target.value)} style={{ padding: '10px 14px', borderRadius: '12px', border: '1px solid #d1d5db', fontWeight: 600 }}>
+              {MALAYSIA_STATES.map(state => <option key={state} value={state}>{state}</option>)}
+            </select>
+            <select value={payWith} onChange={e => setPayWith(e.target.value as 'SandGo Wallet' | 'Sand Pay Later')} style={{ padding: '10px 14px', borderRadius: '12px', border: '1px solid #d1d5db', fontWeight: 600 }}>
+              <option value="SandGo Wallet">Pay: SandGo Wallet</option>
+              <option value="Sand Pay Later">Pay: Sand Pay Later</option>
+            </select>
+          </div>
         </div>
-        <Link href="/work" className="pf-primary-button">Open Work &amp; Seller Hub <ArrowRight size={17}/></Link>
+
+        <div className="pf-service-card ride-card" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
+          <input placeholder={`Pickup point in ${selectedState}`} value={pickup} onChange={e => setPickup(e.target.value)} style={{ flex: '1 1 180px', padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db' }} />
+          <input placeholder="Destination (Airport, Mall, Outstation...)" value={dropoff} onChange={e => setDropoff(e.target.value)} style={{ flex: '1 1 180px', padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db' }} />
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600 }}>
+            <input type="checkbox" checked={isLongDistance} onChange={e => setIsLongDistance(e.target.checked)} />
+            Long-Distance / Outstation Ride (+RM 150)
+          </label>
+          <button type="button" className="pf-primary-button" onClick={() => {
+            if (!pickup || !dropoff) { setNotice('Please enter both pickup and destination.'); return; }
+            const discount = appliedPromo ? appliedPromo.discountRM : 0;
+            const estFare = Math.max(5, (isLongDistance ? 170 : 20) - discount);
+            chargeUser(estFare, `${isLongDistance ? 'Long-Distance ' : ''}Ride (${selectedState}: ${pickup} → ${dropoff})`);
+          }}>
+            Book Ride <ArrowRight size={16} />
+          </button>
+        </div>
+
+        <LiveDriverTracker />
+      </section>
+
+      <section className="pf-service-section" id="marketplace">
+        <div className="pf-section-heading">
+          <div>
+            <p className="pf-kicker">FOOD, DRINKS &amp; PRODUCTS</p>
+            <h2>Shop Across Malaysia</h2>
+          </div>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+            {(['All', 'Food', 'Drink', 'Product'] as const).map(cat => (
+              <button key={cat} type="button" onClick={() => setCategoryFilter(cat)} style={{ padding: '8px 14px', borderRadius: '999px', border: '1px solid #d1d5db', fontWeight: 600, cursor: 'pointer', background: categoryFilter === cat ? '#d93025' : '#ffffff', color: categoryFilter === cat ? '#ffffff' : '#111827' }}>{cat}</button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '18px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <Tag size={16} />
+          <input placeholder="Owner Promo Code (e.g. SANDGO5)" value={promoInput} onChange={e => setPromoInput(e.target.value)} style={{ padding: '8px 12px', borderRadius: '10px', border: '1px solid #d1d5db' }} />
+          <button type="button" className="pf-small-cta" onClick={handleApplyPromo}>Apply Discount</button>
+          {appliedPromo && <p style={{ fontSize: '13px', fontWeight: 700, color: '#16a34a' }}>Active: {appliedPromo.code} (-RM {appliedPromo.discountRM.toFixed(2)})</p>}
+        </div>
+
+        <div className="pf-service-grid">
+          {filteredItems.map(item => (
+            <article key={item.id} className="pf-service-card market-card">
+              <div className="pf-service-top">
+                <div className="pf-service-icon">{item.emoji}</div>
+                <div className="pf-card-tag">{item.category.toUpperCase()} · {item.state}</div>
+              </div>
+              <h3>{item.name}</h3>
+              <p>Sold by <strong>{item.seller}</strong> · RM {item.price.toFixed(2)}</p>
+              <button type="button" className="pf-card-link" onClick={() => handleOrderItem(item)}>
+                Order Now (RM {Math.max(0, item.price - (appliedPromo?.discountRM || 0)).toFixed(2)}) <ArrowRight size={16}/>
+              </button>
+            </article>
+          ))}
+        </div>
       </section>
 
       <footer className="pf-footer">
@@ -381,6 +509,10 @@ function WorkPage() {
   const [itemState, setItemState] = useState('Kuala Lumpur');
   const [workNotice, setWorkNotice] = useState('');
 
+  const [gpsStatus, setGpsStatus] = useState<string>('GPS Standby');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [kmDriven, setKmDriven] = useState<number>(0);
+
   const basePassengerPay = passengersCount * 20;
   const totalPayout = (basePassengerPay * Math.max(1, hoursWorked)) + longRideBonusTotal;
 
@@ -392,6 +524,40 @@ function WorkPage() {
     return () => clearInterval(timer);
   }, [shiftStatus]);
 
+  useEffect(() => {
+    if (shiftStatus !== 'working' || !('geolocation' in navigator)) {
+      setGpsStatus(shiftStatus === 'working' ? 'GPS Not Supported' : 'GPS Standby');
+      return;
+    }
+    setGpsStatus('🛰️ Connecting Phone GPS...');
+    const watchId = navigator.geolocation.watchPosition(
+      pos => {
+        const next = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setCoords(prev => {
+          if (prev) {
+            const dLat = (next.lat - prev.lat) * 111;
+            const dLng = (next.lng - prev.lng) * 109;
+            const movedKm = Math.sqrt(dLat * dLat + dLng * dLng);
+            if (movedKm > 0.02) {
+              setKmDriven(k => Number((k + movedKm).toFixed(2)));
+              if (movedKm > 15) setLongRideBonusTotal(b => b + 150);
+            }
+          }
+          return next;
+        });
+        setGpsStatus('🛰️ Live Phone GPS Active');
+        saveJSON(DRIVER_GPS_KEY, {
+          lat: next.lat,
+          lng: next.lng,
+          active: true,
+          updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+      },
+      () => setGpsStatus('⚠️ Allow Location Permission on Phone'),
+      { enableHighAccuracy: true, maximumAge: 5000 }
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [shiftStatus]);
   function handleStartWork() {
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     if (shiftStatus === 'stopped') {
@@ -403,7 +569,7 @@ function WorkPage() {
       setCompletedRides([]);
     }
     setShiftStatus('working');
-    setWorkNotice(`ON DUTY (Started ${startTime || now}). Finding passengers across Malaysia!`);
+    setWorkNotice(`ON DUTY (Started ${startTime || now}). Phone GPS active!`);
   }
 
   function handleEatBreak() {
@@ -434,7 +600,7 @@ function WorkPage() {
     }
   }
 
-    function handlePaySubscription() {
+  function handlePaySubscription() {
     setStoreSubscribed(true);
     saveJSON(SELLER_SUB_KEY, true);
     setWorkNotice('RM 10.00/month Seller Store Subscription activated! Your store is now open to all Malaysia.');
@@ -443,12 +609,12 @@ function WorkPage() {
   function handleAddListing(e: React.FormEvent) {
     e.preventDefault();
     if (!storeSubscribed) {
-      setWorkNotice('Please pay the RM 10/month store fee first to keep your store open.');
+      setWorkNotice('Please pay the RM 10/month store fee first.');
       return;
     }
     const priceNum = parseFloat(itemPrice);
     if (!itemName.trim() || !itemSeller.trim() || isNaN(priceNum) || priceNum <= 0) {
-      setWorkNotice('Please enter a valid item name, shop name, and RM price.');
+      setWorkNotice('Enter a valid item name, shop name, and RM price.');
       return;
     }
     const emojiMap = { Food: '🍱', Drink: '🥤', Product: '📦' };
@@ -480,7 +646,6 @@ function WorkPage() {
         </nav>
         <HeaderActions />
       </header>
-
       <section className="pf-service-section" id="driver-shift">
         <div className="pf-section-heading">
           <div>
@@ -514,9 +679,17 @@ function WorkPage() {
           <article className="pf-service-card ride-card">
             <div className="pf-service-top">
               <div className="pf-service-icon">💰</div>
-              <div className="pf-card-tag">DRIVER PAYOUT</div>
+              <div className="pf-card-tag">DRIVER PAYOUT &amp; GPS</div>
             </div>
             <h3>Total Pay: RM {totalPayout.toFixed(2)}</h3>
+            <div style={{ padding: '10px', borderRadius: '10px', background: '#f8fafc', border: '1px solid #e2e8f0', marginBottom: '10px', fontSize: '13px' }}>
+              <strong>{gpsStatus}</strong>
+              {coords ? (
+                <div>Location: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)} · Distance: <strong>{kmDriven} km</strong></div>
+              ) : (
+                <div>Tap "Start Work &amp; Find Passengers" and allow Location to share your live GPS with passengers.</div>
+              )}
+            </div>
             <p style={{ fontSize: '14px', marginBottom: '12px' }}>
               <strong>Calculation:</strong> ({passengersCount} Passengers × RM 20) × {hoursWorked} Hours
               {longRideBonusTotal > 0 ? ` + RM ${longRideBonusTotal.toFixed(2)} Long-Ride Extra` : ''}
@@ -533,7 +706,7 @@ function WorkPage() {
             </div>
           </article>
 
-          <article className="pf-service-card market-card">
+                    <article className="pf-service-card market-card">
             <div className="pf-service-top">
               <div className="pf-service-icon">🚘</div>
               <div className="pf-card-tag">FIND PASSENGERS (MALAYSIA)</div>
@@ -563,6 +736,7 @@ function WorkPage() {
           </article>
         </div>
       </section>
+
       <section className="pf-service-section" id="seller-store">
         <div className="pf-section-heading">
           <div>
@@ -578,7 +752,7 @@ function WorkPage() {
           </div>
         </div>
 
-        <div className="pf-service-grid">
+                <div className="pf-service-grid">
           <article className="pf-service-card market-card">
             <h3>Monthly Store Fee: RM 10 / month</h3>
             <p>All SandGo sellers pay a flat <strong>RM 10.00/month</strong> fee to list food, drinks, and products across Malaysia.</p>
@@ -627,71 +801,7 @@ function WorkPage() {
   );
 }
 
-            <section className="pf-service-section" id="seller-store">
-        <div className="pf-section-heading">
-          <div>
-            <p className="pf-kicker"><Store size={14} /> SELLER MARKETPLACE PORTAL</p>
-            <h2>Sell Food, Drinks &amp; Products Across Malaysia</h2>
-          </div>
-          <div style={{
-            padding: '8px 14px', borderRadius: '999px', fontWeight: 700, fontSize: '13px',
-            background: storeSubscribed ? '#dcfce7' : '#fee2e2',
-            color: storeSubscribed ? '#166534' : '#991b1b',
-          }}>
-            {storeSubscribed ? 'Store Open · RM 10/mo Paid' : 'Store Closed · RM 10/mo Required'}
-          </div>
-        </div>
-
-        <div className="pf-service-grid">
-          <article className="pf-service-card market-card">
-            <h3>Monthly Store Fee: RM 10 / month</h3>
-            <p>All SandGo sellers pay a flat <strong>RM 10.00/month</strong> fee to list food, drinks, and products across Malaysia.</p>
-            {!storeSubscribed ? (
-              <button type="button" className="pf-primary-button" onClick={handlePaySubscription}>
-                Pay RM 10/mo &amp; Open Store <ArrowRight size={16} />
-              </button>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#16a34a', fontWeight: 700 }}>
-                <CheckCircle2 size={18} /> Subscription Active (RM 10.00/month)
-              </div>
-            )}
-          </article>
-
-          <article className="pf-service-card ride-card">
-            <h3>Post Food, Drink or Product</h3>
-            <form onSubmit={handleAddListing} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
-              <input placeholder="Item Name (e.g. Matcha Latte, Nasi Ayam)" value={itemName} onChange={e => setItemName(e.target.value)} disabled={!storeSubscribed} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <select value={itemCategory} onChange={e => setItemCategory(e.target.value as 'Food' | 'Drink' | 'Product')} disabled={!storeSubscribed} style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}>
-                  <option value="Food">Food</option>
-                  <option value="Drink">Drink</option>
-                  <option value="Product">Product</option>
-                </select>
-                <input type="number" step="0.10" placeholder="Price (RM)" value={itemPrice} onChange={e => setItemPrice(e.target.value)} disabled={!storeSubscribed} style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-              </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <input placeholder="Your Shop Name" value={itemSeller} onChange={e => setItemSeller(e.target.value)} disabled={!storeSubscribed} style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-                <select value={itemState} onChange={e => setItemState(e.target.value)} disabled={!storeSubscribed} style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}>
-                  {MALAYSIA_STATES.map(st => <option key={st} value={st}>{st}</option>)}
-                </select>
-              </div>
-              <button type="submit" className="pf-small-cta" disabled={!storeSubscribed}><Plus size={15} /> Publish to Malaysia Store</button>
-            </form>
-          </article>
-        </div>
-      </section>
-
-      {workNotice && (
-        <div className="pf-notice" role="status">
-          <p>{workNotice}</p>
-          <button type="button" aria-label="Dismiss" onClick={() => setWorkNotice('')}>×</button>
-        </div>
-      )}
-    </main>
-  );
-}
-
-    function OwnerPage() {
+function OwnerPage() {
   const { user, isLoaded } = useUser();
   const isOwner = isLoaded && user?.publicMetadata?.role === 'owner';
 
@@ -791,7 +901,7 @@ function WorkPage() {
     saveJSON(PROMO_STORAGE_KEY, updated);
   }
 
-        return (
+  return (
     <main className="pf-app">
       <header className="pf-header">
         <Brand suffix="Owner" />
