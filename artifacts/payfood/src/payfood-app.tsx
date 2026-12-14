@@ -264,45 +264,104 @@ function LiveDriverTracker() {
   );
 }
 
-function LiveDriverTracker() {
-  const [driverGps, setDriverGps] = useState<DriverGPS>(() =>
-    loadJSON<DriverGPS>(DRIVER_GPS_KEY, { lat: 3.1073, lng: 101.6067, active: true, updatedAt: 'Live' })
-  );
-  const [simOffset, setSimOffset] = useState(0);
+function SandGoWallets({
+  walletRM, setWalletRM, payLaterRM, setPayLaterRM, onNotify
+}: {
+  walletRM: number;
+  setWalletRM: (v: number) => void;
+  payLaterRM: number;
+  setPayLaterRM: (v: number) => void;
+  onNotify: (msg: string) => void;
+}) {
+  const { user, isLoaded } = useUser();
+  const [topUpAmount, setTopUpAmount] = useState('20');
+  const [method, setMethod] = useState<'TnG eWallet' | 'Online Banking (FPX)'>('TnG eWallet');
+  const [demoInput, setDemoInput] = useState('');
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const latest = loadJSON<DriverGPS | null>(DRIVER_GPS_KEY, null);
-      if (latest) {
-        setDriverGps(latest);
-      } else {
-        setSimOffset(prev => (prev >= 0.004 ? 0 : Number((prev + 0.0005).toFixed(4))));
-      }
-    }, 3000);
-    return () => clearInterval(interval);
-  }, []);
+  if (!isLoaded || !user) return null;
 
-  const lat = Number((driverGps.lat + simOffset).toFixed(5));
-  const lng = Number((driverGps.lng + simOffset).toFixed(5));
-  const etaMins = Math.max(1, Math.round((0.005 - simOffset) * 800));
-  const mapUrl = `https://openstreetmap.org{lng - 0.01}%2C${lat - 0.01}%2C${lng + 0.01}%2C${lat + 0.01}&layer=mapnik&marker=${lat}%2C${lng}`;
+  const isDemoOn = loadJSON<boolean>(DEMO_MODE_KEY, true);
+  const demoCodes = loadJSON<DemoCode[]>(DEMO_CODES_KEY, DEFAULT_DEMO_CODES);
+
+  function handleTopUp(e: React.FormEvent) {
+    e.preventDefault();
+    const amt = parseFloat(topUpAmount);
+    if (isNaN(amt) || amt <= 0) {
+      onNotify('Enter a valid RM amount to top up.');
+      return;
+    }
+    const updated = Number((walletRM + amt).toFixed(2));
+    setWalletRM(updated);
+    saveJSON(WALLET_BALANCE_KEY, updated);
+    onNotify(`Top-Up Success! Added RM ${amt.toFixed(2)} via ${method}. New SandGo Wallet: RM ${updated.toFixed(2)}`);
+  }
+
+  function handleRedeemDemoCode(e: React.FormEvent) {
+    e.preventDefault();
+    const found = demoCodes.find(d => d.code.toUpperCase() === demoInput.trim().toUpperCase());
+    if (!found) {
+      onNotify('Invalid Demo Code. Ask the Owner for an active family demo code!');
+      return;
+    }
+    const updated = Number((walletRM + found.bonusRM).toFixed(2));
+    setWalletRM(updated);
+    saveJSON(WALLET_BALANCE_KEY, updated);
+    setDemoInput('');
+    onNotify(`Demo Code ${found.code} redeemed! +RM ${found.bonusRM.toFixed(2)} added to SandGo Wallet!`);
+  }
 
   return (
-    <div className="pf-service-card" style={{ marginTop: '16px', padding: '16px', border: '1.5px solid #16a34a' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '10px' }}>
+    <section className="pf-service-section" id="wallets">
+      <div className="pf-section-heading">
         <div>
-          <p className="pf-kicker" style={{ color: '#16a34a', margin: 0 }}>🛰️ LIVE DRIVER GPS TRACKER</p>
-          <h3 style={{ margin: '4px 0' }}>🚗 Driver is {etaMins} min{etaMins > 1 ? 's' : ''} away</h3>
-          <p style={{ fontSize: '13px', opacity: 0.85, margin: 0 }}>
-            Live Coordinates: {lat}, {lng} · Updated {driverGps.updatedAt}
-          </p>
+          <p className="pf-kicker">💳 YOUR SANDGO PAYMENTS</p>
+          <h2>SandGo Wallet &amp; Sand Pay Later</h2>
         </div>
-        <a href={`https://google.com{lat},${lng}`} target="_blank" rel="noreferrer" className="pf-small-cta">
-          Open Full Map <ArrowUpRight size={14} />
-        </a>
+        <p>Signed in as {user.firstName || user.username}</p>
       </div>
-      <iframe title="Live Driver Map" src={mapUrl} style={{ width: '100%', height: '220px', border: 'none', borderRadius: '12px' }} />
-    </div>
+
+      <div className="pf-service-grid">
+        <article className="pf-service-card ride-card">
+          <div className="pf-service-top">
+            <div className="pf-service-icon">👛</div>
+            <div className="pf-card-tag">SANDGO WALLET</div>
+          </div>
+          <h3>Balance: RM {walletRM.toFixed(2)}</h3>
+          <p>Add money with <strong>TnG eWallet</strong> or <strong>Malaysian Bank (FPX)</strong> to pay for rides, food, drinks &amp; products.</p>
+          <form onSubmit={handleTopUp} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
+            <select value={method} onChange={e => setMethod(e.target.value as 'TnG eWallet' | 'Online Banking (FPX)')} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db', fontWeight: 600 }}>
+              <option value="TnG eWallet">Touch 'n Go eWallet (TnG)</option>
+              <option value="Online Banking (FPX)">Bank Transfer / FPX (Maybank, CIMB, Public Bank)</option>
+            </select>
+            <input type="number" min={1} step="1" value={topUpAmount} onChange={e => setTopUpAmount(e.target.value)} style={{ width: '80px', padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
+            <button type="submit" className="pf-small-cta">+ Add Money</button>
+          </form>
+          {isDemoOn && (
+            <form onSubmit={handleRedeemDemoCode} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px', paddingTop: '10px', borderTop: '1px dashed #d1d5db' }}>
+              <input placeholder="Demo Code (e.g. FAMILY100)" value={demoInput} onChange={e => setDemoInput(e.target.value)} style={{ flex: '1 1 140px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #f59e0b', background: '#fffbeb' }} />
+              <button type="submit" className="pf-small-cta" style={{ background: '#d97706' }}>Redeem Demo Code</button>
+            </form>
+          )}
+        </article>
+
+        <article className="pf-service-card market-card">
+          <div className="pf-service-top">
+            <div className="pf-service-icon">⏳</div>
+            <div className="pf-card-tag">SAND PAY LATER</div>
+          </div>
+          <h3>Available Limit: RM {payLaterRM.toFixed(2)}</h3>
+          <p>Order meals, drinks, or Malaysia rides now and pay later inside SandGo.</p>
+          <button type="button" className="pf-card-link" onClick={() => {
+            const reset = 200.0;
+            setPayLaterRM(reset);
+            saveJSON(PAYLATER_BALANCE_KEY, reset);
+            onNotify('Sand Pay Later limit verified (RM 200.00 available)!');
+          }}>
+            Verify Sand Pay Later Limit <ArrowRight size={16} />
+          </button>
+        </article>
+      </div>
+    </section>
   );
 }
 
