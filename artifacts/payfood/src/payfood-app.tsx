@@ -255,9 +255,14 @@ function LiveDriverTracker() {
           <h3 style={{ margin: '4px 0' }}>🚗 Driver is {etaMins} min{etaMins > 1 ? 's' : ''} away</h3>
           <p style={{ fontSize: '13px', opacity: 0.85, margin: 0 }}>Live Coordinates: {lat}, {lng} · Updated {driverGps.updatedAt}</p>
         </div>
-        <a href={`https://google.com{lat},${lng}`} target="_blank" rel="noreferrer" className="pf-small-cta">
-          Open Full Map <ArrowUpRight size={14} />
-        </a>
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <a href={`https://waze.com{lat},${lng}&navigate=yes`} target="_blank" rel="noreferrer" className="pf-small-cta" style={{ background: '#0ea5e9' }}>
+            Waze <ArrowUpRight size={14} />
+          </a>
+          <a href={`https://google.com{lat},${lng}`} target="_blank" rel="noreferrer" className="pf-small-cta">
+            Google Maps <ArrowUpRight size={14} />
+          </a>
+        </div>
       </div>
       <iframe title="Live Driver Map" src={mapUrl} style={{ width: '100%', height: '220px', border: 'none', borderRadius: '12px' }} />
     </div>
@@ -478,26 +483,45 @@ function HomePage() {
         </div>
 
         <div className="pf-service-card ride-card" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-          <input placeholder={`Pickup point in ${selectedState}`} value={pickup} onChange={e => setPickup(e.target.value)} style={{ flex: '1 1 180px', padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db' }} />
-          <input placeholder="Destination (Airport, Mall, Outstation...)" value={dropoff} onChange={e => setDropoff(e.target.value)} style={{ flex: '1 1 180px', padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db' }} />
+          <input placeholder={`Pickup in ${selectedState} (e.g. Jalan SS2/24, PJ)`} value={pickup} onChange={e => setPickup(e.target.value)} style={{ flex: '1 1 180px', padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db' }} />
+          <input placeholder={`Destination in Malaysia (e.g. Sunway Pyramid, KLIA)`} value={dropoff} onChange={e => setDropoff(e.target.value)} style={{ flex: '1 1 180px', padding: '12px', borderRadius: '10px', border: '1px solid #d1d5db' }} />
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600 }}>
             <input type="checkbox" checked={isLongDistance} onChange={e => setIsLongDistance(e.target.checked)} />
             Long-Distance / Outstation Ride (+RM 150)
           </label>
           <button type="button" className="pf-primary-button" onClick={() => {
-            if (!pickup || !dropoff) { setNotice('Please enter both pickup and destination.'); return; }
+            const cleanPickup = pickup.trim();
+            const cleanDropoff = dropoff.trim();
+            const combined = `${cleanPickup} ${cleanDropoff}`.toLowerCase();
+            const foreign = ['singapore', 'thailand', 'bangkok', 'indonesia', 'jakarta', 'japan', 'tokyo', 'usa', 'america', 'new york', 'london', 'uk', 'china', 'australia', 'india', 'korea'];
+            const myTerms = ['malaysia', 'kuala lumpur', 'kl', 'selangor', 'petaling jaya', 'pj', 'subang', 'sunway', 'shah alam', 'puchong', 'damansara', 'bangsar', 'cheras', 'ampang', 'kepong', 'klang', 'kajang', 'cyberjaya', 'putrajaya', 'penang', 'georgetown', 'butterworth', 'johor', 'jb', 'iskandar', 'melaka', 'malacca', 'ipoh', 'perak', 'seremban', 'kuantan', 'pahang', 'kedah', 'langkawi', 'kelantan', 'terengganu', 'perlis', 'sabah', 'kota kinabalu', 'sarawak', 'kuching', 'miri', 'labuan', 'klia', 'kl sentral', 'mid valley', '1 utama', 'pavilion', 'trx', 'jalan', 'jln', 'taman', 'tmn', 'bandar', 'kampung', 'kg', 'lorong', 'persiaran', 'lrt', 'mrt', 'ktm', 'erl', 'mall', 'hospital', 'airport', 'station', 'ss2', 'ss15', 'usj', 'ttdi'];
+            const hasLetters = /[a-zA-Z]{3,}/.test(cleanPickup) && /[a-zA-Z]{3,}/.test(cleanDropoff);
+            if (!hasLetters) { setNotice('Invalid address! Enter a real Malaysian street, landmark, or area (no numbers-only like 0).'); return; }
+            if (foreign.some(fp => combined.includes(fp)) || !myTerms.some(mk => combined.includes(mk))) { setNotice('SandGo only operates in Malaysia! Include a real Malaysian area, street (Jalan/Taman), or landmark.'); return; }
+            if (cleanPickup.toLowerCase() === cleanDropoff.toLowerCase()) { setNotice('Pickup and destination cannot be the same place!'); return; }
             const discount = appliedPromo ? appliedPromo.discountRM : 0;
             const estFare = Math.max(5, (isLongDistance ? 170 : 20) - discount);
-            chargeUser(estFare, `${isLongDistance ? 'Long-Distance ' : ''}Ride (${selectedState}: ${pickup} → ${dropoff})`);
+            chargeUser(estFare, `${isLongDistance ? 'Long-Distance ' : ''}Ride (${selectedState}: ${cleanPickup} → ${cleanDropoff})`);
           }}>
             Book Ride <ArrowRight size={16} />
           </button>
+
+          {/[a-zA-Z]{3,}/.test(dropoff.trim()) && (
+            <div style={{ width: '100%', display: 'flex', gap: '10px', flexWrap: 'wrap', paddingTop: '8px', borderTop: '1px dashed #d1d5db' }}>
+              <a href={`https://waze.com{encodeURIComponent(`${dropoff.trim()}, ${selectedState}, Malaysia`)}&navigate=yes`} target="_blank" rel="noreferrer" className="pf-small-cta" style={{ background: '#0ea5e9' }}>
+                Open in Waze <ArrowUpRight size={14} />
+              </a>
+              <a href={`https://google.com{encodeURIComponent(`${pickup.trim() || selectedState}, Malaysia`)}&destination=${encodeURIComponent(`${dropoff.trim()}, ${selectedState}, Malaysia`)}`} target="_blank" rel="noreferrer" className="pf-small-cta" style={{ background: '#16a34a' }}>
+                Route in Google Maps <ArrowUpRight size={14} />
+              </a>
+            </div>
+          )}
         </div>
 
         <LiveDriverTracker />
       </section>
 
-            <section className="pf-service-section" id="marketplace">
+              <section className="pf-service-section" id="marketplace">
         <div className="pf-section-heading">
           <div>
             <p className="pf-kicker">FOOD, DRINKS &amp; PRODUCTS</p>
@@ -777,7 +801,7 @@ function WorkPage() {
               {MALAYSIA_RIDES.map(ride => {
                 const done = completedRides.includes(ride.id);
                 return (
-                  <div key={ride.id} style={{ padding: '10px 12px', borderRadius: '10px', background: '#ffffff', border: ride.isLongRide ? '1.5px solid #d93025' : '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' }}>
+                  <div key={ride.id} style={{ padding: '10px 12px', borderRadius: '10px', background: '#ffffff', border: ride.isLongRide ? '1.5px solid #d93025' : '1px solid #e5e7eb', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
                     <div>
                       <strong>{ride.passengerName} · {ride.distanceKm} km</strong>
                       {ride.isLongRide && (
@@ -787,9 +811,12 @@ function WorkPage() {
                       )}
                       <div style={{ fontSize: '13px', opacity: 0.85 }}>{ride.route}</div>
                     </div>
-                    <button type="button" className="pf-small-cta" disabled={done} onClick={() => handleAcceptRide(ride)}>
-                      {done ? <><CheckCircle2 size={14} /> Done</> : 'Pick Up'}
-                    </button>
+                    <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                      <a href={`https://waze.com{encodeURIComponent(ride.route.split('→')[1]?.trim() || 'Kuala Lumpur')}&navigate=yes`} target="_blank" rel="noreferrer" className="pf-small-cta" style={{ background: '#0ea5e9', padding: '6px 10px', fontSize: '12px' }}>Waze</a>
+                      <button type="button" className="pf-small-cta" disabled={done} onClick={() => handleAcceptRide(ride)}>
+                        {done ? <><CheckCircle2 size={14} /> Done</> : 'Pick Up'}
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -813,7 +840,7 @@ function WorkPage() {
           </div>
         </div>
 
-        <div className="pf-service-grid">
+                <div className="pf-service-grid">
           <article className="pf-service-card market-card">
             <h3>Monthly Store Fee: RM 10 / month</h3>
             <p>All SandGo sellers pay a flat <strong>RM 10.00/month</strong> fee to list food, drinks, and products across Malaysia.</p>
@@ -828,7 +855,7 @@ function WorkPage() {
             )}
           </article>
 
-                    <article className="pf-service-card ride-card">
+          <article className="pf-service-card ride-card">
             <h3>Post Food, Drink or Product</h3>
             <form onSubmit={handleAddListing} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
               <input placeholder="Item Name (e.g. Matcha Latte, Nasi Ayam)" value={itemName} onChange={e => setItemName(e.target.value)} disabled={!storeSubscribed} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
@@ -962,97 +989,7 @@ function OwnerPage() {
     saveJSON(PROMO_STORAGE_KEY, updated);
   }
 
-  return (
-    <main className="pf-app">
-      <header className="pf-header">
-        <Brand suffix="Owner" />
-        <nav className="pf-nav">
-          <Link href="/">Customer App</Link>
-          <Link href="/work">Work &amp; Seller Hub</Link>
-        </nav>
-        <HeaderActions />
-      </header>
-
-      <section className="pf-service-section">
-        {!isLoaded ? (
-          <p>Verifying owner credentials...</p>
-        ) : !isOwner ? (
-          <div className="pf-service-card">
-            <h2>Access Restricted</h2>
-            <p>Only the verified SandGo Owner can access this panel.</p>
-            <Link href="/" className="pf-card-link">Return home <ArrowRight size={16} /></Link>
-          </div>
-        ) : (
-          <>
-            <div className="pf-section-heading">
-              <div>
-                <p className="pf-kicker"><Shield size={14} /> SANDGO OWNER COMMAND CENTER</p>
-                <h2>Demo Mode, Security &amp; Promotions</h2>
-              </div>
-              <p>Verified Owner: {user?.primaryEmailAddress?.emailAddress}</p>
-            </div>
-
-            <div className="pf-service-grid">
-              <article className="pf-service-card">
-                <div className="pf-service-top">
-                  <div className="pf-service-icon">🧪</div>
-                  <div className="pf-card-tag">FAMILY DEMO LOCK</div>
-                </div>
-                <h3>Demo Mode: {demoMode ? 'ON 🟢' : 'OFF 🔴'}</h3>
-                <p>When Demo Mode is ON, visitors must enter your secret password to play and test with your family.</p>
-                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
-                  <button type="button" onClick={handleToggleDemoMode} className="pf-primary-button" style={{ background: demoMode ? '#16a34a' : '#374151' }}>
-                    {demoMode ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
-                  </button>
-                  <button type="button" onClick={handleResetFamilyDemo} className="pf-small-cta">Reset Test Data</button>
-                </div>
-
-                <form onSubmit={handleSaveDemoPassword} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
-                  <input type="text" placeholder="Set Demo Password" value={demoPassword} onChange={e => setDemoPassword(e.target.value)} style={{ flex: '1 1 120px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-                  <button type="submit" className="pf-small-cta">Save Password</button>
-                  {passSavedMsg && <p style={{ color: '#16a34a', fontSize: '12px', fontWeight: 700 }}>{passSavedMsg}</p>}
-                </form>
-
-                <form onSubmit={handleCreateDemoCode} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #e5e7eb' }}>
-                  <input placeholder="Demo Code (e.g. PLAY500)" value={newDemoCode} onChange={e => setNewDemoCode(e.target.value)} style={{ flex: '1 1 120px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-                  <input type="number" placeholder="Free RM" value={newDemoBonus} onChange={e => setNewDemoBonus(e.target.value)} style={{ width: '90px', padding: '8px 10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-                  <button type="submit" className="pf-small-cta">+ Demo Code</button>
-                </form>
-
-                <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  {demoCodes.map(d => (
-                    <div key={d.code} style={{ padding: '6px 10px', background: '#fffbeb', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                      <div><strong>{d.code}</strong> (+RM {d.bonusRM.toFixed(2)})</div>
-                      <button type="button" onClick={() => handleDeleteDemoCode(d.code)} style={{ border: 'none', background: 'none', cursor: 'pointer' }}>×</button>
-                    </div>
-                  ))}
-                </div>
-              </article>
-
-              <article className="pf-service-card ride-card">
-                <div className="pf-service-top">
-                  <div className="pf-service-icon"><Ban size={24} color="#d93025" /></div>
-                  <div className="pf-card-tag">SECURITY · BAN TOOL</div>
-                </div>
-                <h3>Ban Scammer or Hacker</h3>
-                <form onSubmit={handleBanUser} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '10px' }}>
-                  <input placeholder="Scammer Email or Username" value={banInput} onChange={e => setBanInput(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
-                  <select value={banReason} onChange={e => setBanReason(e.target.value)} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }}>
-                    <option value="Scammer / Fraudulent Activity">Scammer / Fraudulent Activity</option>
-                    <option value="Hacker / Unauthorized Access">Hacker / Unauthorized Access</option>
-                    <option value="Fake Seller / Non-Delivery">Fake Seller / Non-Delivery</option>
-                  </select>
-                  <button type="submit" className="pf-primary-button" style={{ background: '#d93025' }}><Ban size={16} /> Ban Account</button>
-                </form>
-                {bannedUsers.map(b => (
-                  <div key={b.identifier} style={{ marginTop: '8px', padding: '6px 10px', background: '#fff', borderRadius: '8px', display: 'flex', justifyContent: 'space-between', fontSize: '13px' }}>
-                    <div><strong>{b.identifier}</strong> ({b.reason})</div>
-                    <button type="button" onClick={() => handleUnban(b.identifier)} style={{ color: '#d93025', border: 'none', background: 'none', cursor: 'pointer', fontWeight: 700 }}>Unban</button>
-                  </div>
-                ))}
-              </article>
-
-                            <article className="pf-service-card market-card">
+              <article className="pf-service-card market-card">
                 <div className="pf-service-top">
                   <div className="pf-service-icon"><Tag size={24} color="#16a34a" /></div>
                   <div className="pf-card-tag">OWNER DISCOUNTS</div>
@@ -1149,3 +1086,4 @@ export default function App() {
     </ClerkProvider>
   );
 }
+
