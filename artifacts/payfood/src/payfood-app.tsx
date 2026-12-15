@@ -38,21 +38,12 @@ type PromoCode = { code: string; discountRM: number; description: string };
 type DemoCode = { code: string; bonusRM: number; note: string };
 type DriverGPS = { lat: number; lng: number; active: boolean; updatedAt: string };
 type MarketItem = {
-  id: string;
-  name: string;
-  category: 'Food' | 'Drink' | 'Product';
-  price: number;
-  seller: string;
-  state: string;
-  emoji: string;
+  id: string; name: string; category: 'Food' | 'Drink' | 'Product';
+  price: number; seller: string; state: string; emoji: string;
 };
 type RideRequest = {
-  id: string;
-  passengerName: string;
-  route: string;
-  distanceKm: number;
-  isLongRide: boolean;
-  longRideExtra: number;
+  id: string; passengerName: string; route: string;
+  distanceKm: number; isLongRide: boolean; longRideExtra: number;
 };
 
 const MALAYSIA_STATES = [
@@ -98,6 +89,15 @@ function saveJSON(key: string, value: unknown) {
   } catch { /* ignore storage errors */ }
 }
 
+function checkIsOwner(user: ReturnType<typeof useUser>['user'], isLoaded: boolean): boolean {
+  if (!isLoaded || !user) return false;
+  return (
+    user.publicMetadata?.role === 'owner' ||
+    (user.username || '').toLowerCase() === 'ethan03' ||
+    (user.primaryEmailAddress?.emailAddress || '').toLowerCase().startsWith('ethan03')
+  );
+}
+
 function rememberedIdentifier() {
   try { return window.localStorage.getItem(REMEMBER_KEY) || ''; } catch { return ''; }
 }
@@ -117,7 +117,7 @@ function Brand({ suffix = '' }: { suffix?: string }) {
 function HeaderActions() {
   const { user, isLoaded } = useUser();
   const { signOut } = useClerk();
-  const isOwner = isLoaded && user?.publicMetadata?.role === 'owner';
+  const isOwner = checkIsOwner(user, isLoaded);
 
   return (
     <div className="pf-header-actions">
@@ -153,8 +153,8 @@ function BannedGuard({ children }: { children: React.ReactNode }) {
   const { signOut } = useClerk();
   const bannedList = loadJSON<BannedUser[]>(BANNED_STORAGE_KEY, []);
   const isDemoMode = loadJSON<boolean>(DEMO_MODE_KEY, true);
-  const demoPass = loadJSON<string>(DEMO_PASS_KEY, 'sandgo123');
-  const isOwner = isLoaded && user?.publicMetadata?.role === 'owner';
+  const demoPass = loadJSON<string>(DEMO_PASS_KEY, 'ethan03');
+  const isOwner = checkIsOwner(user, isLoaded);
 
   const [unlocked, setUnlocked] = useState<boolean>(() => {
     try { return window.sessionStorage.getItem(DEMO_UNLOCKED_KEY) === 'true'; } catch { return false; }
@@ -440,7 +440,7 @@ function HomePage() {
 
       <SandGoWallets walletRM={walletRM} setWalletRM={setWalletRM} payLaterRM={payLaterRM} setPayLaterRM={setPayLaterRM} onNotify={setNotice} />
 
-      <section className="pf-hero">
+            <section className="pf-hero">
         <div className="pf-hero-copy">
           <p className="pf-kicker"><Sparkles size={14}/> ALL OF MALAYSIA IN ONE APP</p>
           <h1>Rides, food, drinks &amp; local shops.<br/><em>Across every state.</em></h1>
@@ -460,7 +460,7 @@ function HomePage() {
         </div>
       </section>
 
-            <section className="pf-service-section" id="rides">
+      <section className="pf-service-section" id="rides">
         <div className="pf-section-heading">
           <div>
             <p className="pf-kicker">BOOK A RIDE ANYWHERE IN MALAYSIA</p>
@@ -497,7 +497,7 @@ function HomePage() {
         <LiveDriverTracker />
       </section>
 
-      <section className="pf-service-section" id="marketplace">
+            <section className="pf-service-section" id="marketplace">
         <div className="pf-section-heading">
           <div>
             <p className="pf-kicker">FOOD, DRINKS &amp; PRODUCTS</p>
@@ -617,6 +617,7 @@ function WorkPage() {
     );
     return () => navigator.geolocation.clearWatch(watchId);
   }, [shiftStatus]);
+
   function handleStartWork() {
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     if (shiftStatus === 'stopped') {
@@ -705,7 +706,8 @@ function WorkPage() {
         </nav>
         <HeaderActions />
       </header>
-      <section className="pf-service-section" id="driver-shift">
+
+            <section className="pf-service-section" id="driver-shift">
         <div className="pf-section-heading">
           <div>
             <p className="pf-kicker"><Bike size={14} /> DRIVER &amp; RIDER SHIFT CONTROL</p>
@@ -811,7 +813,7 @@ function WorkPage() {
           </div>
         </div>
 
-                <div className="pf-service-grid">
+        <div className="pf-service-grid">
           <article className="pf-service-card market-card">
             <h3>Monthly Store Fee: RM 10 / month</h3>
             <p>All SandGo sellers pay a flat <strong>RM 10.00/month</strong> fee to list food, drinks, and products across Malaysia.</p>
@@ -826,7 +828,7 @@ function WorkPage() {
             )}
           </article>
 
-          <article className="pf-service-card ride-card">
+                    <article className="pf-service-card ride-card">
             <h3>Post Food, Drink or Product</h3>
             <form onSubmit={handleAddListing} style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' }}>
               <input placeholder="Item Name (e.g. Matcha Latte, Nasi Ayam)" value={itemName} onChange={e => setItemName(e.target.value)} disabled={!storeSubscribed} style={{ padding: '10px', borderRadius: '8px', border: '1px solid #d1d5db' }} />
@@ -862,10 +864,10 @@ function WorkPage() {
 
 function OwnerPage() {
   const { user, isLoaded } = useUser();
-  const isOwner = isLoaded && user?.publicMetadata?.role === 'owner';
+  const isOwner = checkIsOwner(user, isLoaded);
 
   const [demoMode, setDemoMode] = useState<boolean>(() => loadJSON<boolean>(DEMO_MODE_KEY, true));
-  const [demoPassword, setDemoPassword] = useState<string>(() => loadJSON<string>(DEMO_PASS_KEY, 'sandgo123'));
+  const [demoPassword, setDemoPassword] = useState<string>(() => loadJSON<string>(DEMO_PASS_KEY, 'ethan03'));
   const [passSavedMsg, setPassSavedMsg] = useState('');
 
   const [demoCodes, setDemoCodes] = useState<DemoCode[]>(() => loadJSON<DemoCode[]>(DEMO_CODES_KEY, DEFAULT_DEMO_CODES));
